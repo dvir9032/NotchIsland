@@ -86,7 +86,7 @@ final class IslandModel: ObservableObject {
     static let mirrorBody = CGSize(width: 340, height: 196)
     /// The ringing island: the notch row plus a row for the message and buttons.
     static let alarmWidth: CGFloat = 404
-    static let alarmRow: CGFloat = 62
+    static let alarmRow: CGFloat = 52
 
     func sideWidth(for a: Activity) -> CGFloat {
         switch a {

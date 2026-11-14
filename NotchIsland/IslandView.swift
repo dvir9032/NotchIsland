@@ -188,7 +188,7 @@ struct AlarmView: View {
             }
             .padding(.leading, 24)   // room for the bell's ripples
             .padding(.trailing, 16)
-            .padding(.bottom, 4)
+            .padding(.bottom, 8)   // sits up against the notch, with a margin under the buttons
             .frame(height: IslandModel.alarmRow)
         }
         .padding(.horizontal, model.topRadius)
