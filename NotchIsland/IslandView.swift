@@ -166,39 +166,41 @@ struct AlarmView: View {
     @ObservedObject var model: IslandModel
 
     var body: some View {
-        VStack(spacing: 0) {
-            Color.clear.frame(height: model.notch.height)  // the camera housing
-            HStack(spacing: 12) {
-                RingingBell()
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("Time's up")
-                        .font(.system(size: 20, weight: .bold, design: .rounded))
-                        .foregroundStyle(.white)
-                    TimelineView(.periodic(from: .now, by: 1)) { ctx in
-                        Text(caption(at: ctx.date))
-                            .font(.system(size: 12, weight: .medium, design: .rounded).monospacedDigit())
+        TimelineView(.periodic(from: .now, by: 1)) { ctx in
+            HStack(spacing: 0) {
+                HStack(spacing: 10) {
+                    RingingBell()
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("Time's up")
+                            .font(.system(size: 19, weight: .bold, design: .rounded))
+                            .foregroundStyle(.white)
+                        Text("\(minutes) min timer")
+                            .font(.system(size: 12, weight: .medium, design: .rounded))
                             .foregroundStyle(.white.opacity(0.5))
                     }
                 }
-                Spacer(minLength: 6)
-                RoundButton(symbol: "goforward.60", style: .secondary) { model.snooze(minutes: 1) }
-                    .help(Text("+1 min"))
-                RoundButton(symbol: "xmark", style: .primary) { model.stopAlarm() }
-                    .help(Text("Stop"))
+                .padding(.leading, 18)
+                .frame(width: IslandModel.alarmSide, alignment: .leading)
+                Color.clear.frame(width: model.notch.width)  // the camera housing
+                HStack(spacing: 10) {
+                    Text(IslandTimer.format(ctx.date.timeIntervalSince(model.ringStarted)))
+                        .font(.system(size: 14, weight: .semibold, design: .rounded).monospacedDigit())
+                        .foregroundStyle(.orange)
+                    RoundButton(symbol: "goforward.60", style: .secondary) { model.snooze(minutes: 1) }
+                        .help(Text("+1 min"))
+                    RoundButton(symbol: "xmark", style: .primary) { model.stopAlarm() }
+                        .help(Text("Stop"))
+                }
+                .padding(.trailing, 14)
+                .frame(width: IslandModel.alarmSide, alignment: .trailing)
             }
-            .padding(.leading, 24)   // room for the bell's ripples
-            .padding(.trailing, 16)
-            .padding(.bottom, 8)   // sits up against the notch, with a margin under the buttons
-            .frame(height: IslandModel.alarmRow)
+            // Centered on the island's full height, beside the notch rather than under it.
+            .frame(maxHeight: .infinity)
         }
         .padding(.horizontal, model.topRadius)
     }
 
-    private func caption(at now: Date) -> String {
-        let minutes = max(1, Int((model.timer.total / 60).rounded()))
-        let late = IslandTimer.format(now.timeIntervalSince(model.ringStarted))
-        return String(localized: "\(minutes) min timer · \(late) ago")
-    }
+    private var minutes: Int { max(1, Int((model.timer.total / 60).rounded())) }
 }
 
 /// A soft orange glow that breathes around the island while the timer rings.

@@ -85,8 +85,9 @@ final class IslandModel: ObservableObject {
     static let openBody = CGSize(width: 640, height: 146)
     static let mirrorBody = CGSize(width: 340, height: 196)
     /// The ringing island: the notch row plus a row for the message and buttons.
-    static let alarmWidth: CGFloat = 404
-    static let alarmRow: CGFloat = 52
+    /// Content flanks the notch (like iPhone's island), so it can sit at mid-height.
+    static let alarmSide: CGFloat = 196
+    static let alarmExtra: CGFloat = 30
 
     func sideWidth(for a: Activity) -> CGFloat {
         switch a {
@@ -104,7 +105,7 @@ final class IslandModel: ObservableObject {
             return CGSize(width: body.width + topRadius * 2, height: notch.height + body.height)
         }
         if ringing {
-            return CGSize(width: Self.alarmWidth + topRadius * 2, height: notch.height + Self.alarmRow)
+            return CGSize(width: notch.width + Self.alarmSide * 2 + topRadius * 2, height: notch.height + Self.alarmExtra)
         }
         let side = activity.map(sideWidth(for:)) ?? 0
         return CGSize(width: notch.width + side * 2 + topRadius * 2, height: notch.height)

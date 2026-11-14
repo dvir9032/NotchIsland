@@ -2,12 +2,12 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
-    "%lld min timer · %@ ago": {
+    "%lld min timer": {
       "localizations": {
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "טיימר של %lld דק׳ · לפני %@"
+            "value": "טיימר של %lld דק׳"
           }
         }
       }
