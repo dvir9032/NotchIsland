@@ -109,6 +109,8 @@ final class IslandController {
         host.fallbackHover = { [weak self] info in self?.dropHover(info) }
         host.fallbackDrop = { [weak self] info in self?.dropLinks(info) ?? false }
         if UserDefaults.standard.bool(forKey: "debugOpen") { pinnedOpen = true; model.isOpen = true; panel.ignoresMouseEvents = false }
+        // `-debugAlarm YES`: a 3-second timer, to see and hear the ring.
+        if UserDefaults.standard.bool(forKey: "debugAlarm") { model.timer.start(minutes: 0.05) }
         // `-debugCycle YES`: open, close, then flash a live activity, on a loop, for recording the motion.
         if UserDefaults.standard.bool(forKey: "debugCycle") {
             pinnedOpen = true
@@ -307,6 +309,9 @@ final class IslandController {
         } else if model.isOpen {
             // An open island forgives small overshoots.
             r = r.insetBy(dx: -14, dy: -14)
+        } else if model.ringing {
+            // The ringing island's buttons sit below the notch; they must take clicks.
+            r = r.insetBy(dx: -6, dy: 0)
         } else {
             // Closed, only the notch itself opens the island: a live activity beside it sits over
             // menu-bar items, and those must stay reachable.
@@ -361,7 +366,7 @@ final class IslandController {
 
     private func open() {
         guard isPointerNearIsland() else { return }
-        if model.activity == .timerDone { model.dismissFlash() }
+        guard !model.ringing else { return }  // the ringing island has its own buttons
         model.isOpen = true
     }
 

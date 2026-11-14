@@ -9,6 +9,7 @@ final class IslandTimer: ObservableObject {
     }
 
     var onFinish: (() -> Void)?
+    var onStart: (() -> Void)?
     var isRunning: Bool { end != nil }
 
     private var ticker: Timer?
@@ -31,6 +32,7 @@ final class IslandTimer: ObservableObject {
     }
 
     func start(minutes: Double) {
+        onStart?()
         total = minutes * 60
         end = Date().addingTimeInterval(total)
         schedule()
@@ -64,7 +66,6 @@ final class IslandTimer: ObservableObject {
         ticker = Timer.scheduledTimer(withTimeInterval: max(0.05, end.timeIntervalSinceNow), repeats: false) { [weak self] _ in
             self?.end = nil
             self?.persist()
-            NSSound(named: "Glass")?.play()
             self?.onFinish?()
         }
     }

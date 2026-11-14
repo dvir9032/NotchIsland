@@ -22,6 +22,9 @@ final class IslandModel: ObservableObject {
     @Published var airDropTargeted = false
     @Published var draggingFiles = false
     @Published private(set) var flash: Activity?
+    /// The timer ran out and the alarm is sounding until the user stops it.
+    @Published private(set) var ringing = false
+    @Published private(set) var ringStarted = Date()
     @Published var notch: CGSize
 
     let media = MediaController()
@@ -34,6 +37,8 @@ final class IslandModel: ObservableObject {
 
     private var bag = Set<AnyCancellable>()
     private var flashWork: DispatchWorkItem?
+    private let alarm = AlarmSound()
+    private var ringTimeout: DispatchWorkItem?
     private var lastLowWarning = 101
 
     init(notch: CGSize) {
@@ -50,7 +55,8 @@ final class IslandModel: ObservableObject {
             .sink { [weak self] _ in self?.objectWillChange.send() }
             .store(in: &bag)
         battery.$level.sink { [weak self] level in self?.checkLow(level) }.store(in: &bag)
-        timer.onFinish = { [weak self] in self?.show(.timerDone, for: 8) }
+        timer.onStart = { TimerNotice.prepare() }
+        timer.onFinish = { [weak self] in self?.startAlarm() }
     }
 
     func startServices() {
@@ -65,6 +71,7 @@ final class IslandModel: ObservableObject {
 
     /// What the closed island shows beside the notch, most urgent first.
     var activity: Activity? {
+        if ringing { return .timerDone }
         if let flash { return flash }
         if timer.isRunning, Prefs.showTimer { return .timer }
         if media.isPlaying, Prefs.showMusic { return .music }
@@ -73,10 +80,13 @@ final class IslandModel: ObservableObject {
 
     // MARK: Geometry
 
-    var topRadius: CGFloat { isOpen ? 14 : 6 }
-    var bottomRadius: CGFloat { isOpen ? 28 : 10 }
+    var topRadius: CGFloat { isOpen || ringing ? 14 : 6 }
+    var bottomRadius: CGFloat { isOpen || ringing ? 28 : 10 }
     static let openBody = CGSize(width: 640, height: 146)
     static let mirrorBody = CGSize(width: 340, height: 196)
+    /// The ringing island: the notch row plus a row for the message and buttons.
+    static let alarmWidth: CGFloat = 404
+    static let alarmRow: CGFloat = 62
 
     func sideWidth(for a: Activity) -> CGFloat {
         switch a {
@@ -93,6 +103,9 @@ final class IslandModel: ObservableObject {
             let body = showMirror && !draggingFiles ? Self.mirrorBody : Self.openBody
             return CGSize(width: body.width + topRadius * 2, height: notch.height + body.height)
         }
+        if ringing {
+            return CGSize(width: Self.alarmWidth + topRadius * 2, height: notch.height + Self.alarmRow)
+        }
         let side = activity.map(sideWidth(for:)) ?? 0
         return CGSize(width: notch.width + side * 2 + topRadius * 2, height: notch.height)
     }
@@ -105,6 +118,32 @@ final class IslandModel: ObservableObject {
         let work = DispatchWorkItem { [weak self] in self?.flash = nil }
         flashWork = work
         DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: work)
+    }
+
+    // MARK: Alarm
+
+    private func startAlarm() {
+        isOpen = false
+        ringStarted = Date()
+        ringing = true
+        alarm.start()
+        TimerNotice.post(minutes: max(1, Int((timer.total / 60).rounded())))
+        // Clock gives up eventually too; don't ring forever at an empty desk.
+        let w = DispatchWorkItem { [weak self] in self?.stopAlarm() }
+        ringTimeout = w
+        DispatchQueue.main.asyncAfter(deadline: .now() + 300, execute: w)
+    }
+
+    func stopAlarm() {
+        ringTimeout?.cancel()
+        alarm.stop()
+        TimerNotice.clear()
+        ringing = false
+    }
+
+    func snooze(minutes: Double) {
+        stopAlarm()
+        timer.start(minutes: minutes)
     }
 
     func dismissFlash() {

@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		0E13124122E5BEF609266149 /* NIHelper.dylib in Embed Dependencies */ = {isa = PBXBuildFile; fileRef = E60E1F51C88C8499D70625F9 /* NIHelper.dylib */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		2BCC9071114AE36FE2980A46 /* Bluetooth.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1419F970EA6A2B622166C3D /* Bluetooth.swift */; };
+		308C9D71D3507C83BF08B397 /* Alarm.swift in Sources */ = {isa = PBXBuildFile; fileRef = 806E764E9680654012B63019 /* Alarm.swift */; };
 		501DFAF927EBDBB28A7746C1 /* MediaController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F69ED8B674B990874EB94E63 /* MediaController.swift */; };
 		59BBA8CF4E0E76D9952C1C73 /* IslandModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FC8DC3815868478810D97B0 /* IslandModel.swift */; };
 		5F547DA20D3669A575315FCE /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 6581F98A43E30FDAFE441698 /* InfoPlist.xcstrings */; };
@@ -60,6 +61,7 @@
 		6B2DF1E331583B63DEF6B302 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		6B5D4FABA6D88E245D979CB8 /* IslandTimer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IslandTimer.swift; sourceTree = "<group>"; };
 		6D2ED653400D1F05D50A1B57 /* NotchIsland.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = NotchIsland.entitlements; sourceTree = "<group>"; };
+		806E764E9680654012B63019 /* Alarm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Alarm.swift; sourceTree = "<group>"; };
 		C1419F970EA6A2B622166C3D /* Bluetooth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Bluetooth.swift; sourceTree = "<group>"; };
 		D6D6C8DA954DF3BCC5CFC007 /* App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };
 		DA8B071114DD66CBF0C3D84E /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -100,6 +102,7 @@
 		B8C9606EAFA79BE52EC595E8 /* NotchIsland */ = {
 			isa = PBXGroup;
 			children = (
+				806E764E9680654012B63019 /* Alarm.swift */,
 				D6D6C8DA954DF3BCC5CFC007 /* App.swift */,
 				DA8B071114DD66CBF0C3D84E /* Assets.xcassets */,
 				4C197E0F0C5EFD033D2647A3 /* Battery.swift */,
@@ -225,6 +228,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				308C9D71D3507C83BF08B397 /* Alarm.swift in Sources */,
 				6177638FE2BF50EA87F2BFBD /* App.swift in Sources */,
 				93881D3153471462399DF9C6 /* Battery.swift in Sources */,
 				2BCC9071114AE36FE2980A46 /* Bluetooth.swift in Sources */,

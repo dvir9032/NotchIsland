@@ -2,12 +2,42 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "%lld min timer · %@ ago": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "טיימר של %lld דק׳ · לפני %@"
+          }
+        }
+      }
+    },
+    "+1 min": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עוד דקה"
+          }
+        }
+      }
+    },
     "AirDrop everything": {
       "localizations": {
         "he": {
           "stringUnit": {
             "state": "translated",
             "value": "שלח הכול ב-AirDrop"
+          }
+        }
+      }
+    },
+    "Alarm sound": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "צליל התראה"
           }
         }
       }
@@ -368,6 +398,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "טיימר"
+          }
+        }
+      }
+    },
+    "Your %lld-minute timer is done.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הטיימר של %lld דקות הסתיים."
           }
         }
       }

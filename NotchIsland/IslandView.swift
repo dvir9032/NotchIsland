@@ -46,6 +46,7 @@ struct IslandView: View {
                 // Idle, the hardware notch is already black; drawing over it only shows our outline.
                 .opacity(model.isOpen || model.activity != nil ? 1 : 0)
                 .shadow(color: .black.opacity(model.isOpen ? 0.55 : 0), radius: model.isOpen ? 18 : 0, y: model.isOpen ? 10 : 0)
+                .modifier(RingGlow(active: model.ringing))
             Group {
                 if showsExpanded || model.isOpen {
                     // Grows out of the notch with the shape; on close it fades while the shrinking
@@ -56,6 +57,11 @@ struct IslandView: View {
                         .transition(.asymmetric(
                             insertion: .islandContent.animation(.spring(duration: 0.42, bounce: 0.18).delay(0.04)),
                             removal: .identity))
+                } else if model.ringing {
+                    AlarmView(model: model)
+                        .transition(.asymmetric(
+                            insertion: .wings.animation(.spring(duration: 0.45, bounce: 0.3).delay(0.05)),
+                            removal: .wings.animation(.easeIn(duration: 0.14))))
                 } else if let a = model.activity {
                     // Keyed by activity, so switching (music → charging) morphs instead of swapping.
                     CompactView(model: model, activity: a)
@@ -70,7 +76,7 @@ struct IslandView: View {
         }
         .frame(width: size.width, height: size.height)
         .contentShape(shape)
-        .onTapGesture { if !model.isOpen { model.isOpen = true } }
+        .onTapGesture { if !model.isOpen, !model.ringing { model.isOpen = true } }
         .contextMenu {
             Button("Settings…") { model.openSettings() }
             Toggle("Launch at login", isOn: Binding(get: { model.launchesAtLogin }, set: { _ in model.toggleLaunchAtLogin() }))
@@ -95,6 +101,7 @@ struct IslandView: View {
             }
         }
         .animation(.spring(duration: 0.45, bounce: 0.22), value: model.activity)
+        .animation(.spring(duration: 0.5, bounce: 0.3), value: model.ringing)
         .preferredColorScheme(.dark)
     }
 }
@@ -148,6 +155,132 @@ struct StaggeredEntrance: ViewModifier {
             .onAppear {
                 withAnimation(.spring(duration: 0.45, bounce: 0.2).delay(0.08 + Double(index) * 0.05)) { shown = true }
             }
+    }
+}
+
+// MARK: - Ringing
+
+/// The timer ran out: the island drops down with a ringing bell and two round buttons,
+/// and glows orange (IslandView) until Stop.
+struct AlarmView: View {
+    @ObservedObject var model: IslandModel
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Color.clear.frame(height: model.notch.height)  // the camera housing
+            HStack(spacing: 12) {
+                RingingBell()
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Time's up")
+                        .font(.system(size: 20, weight: .bold, design: .rounded))
+                        .foregroundStyle(.white)
+                    TimelineView(.periodic(from: .now, by: 1)) { ctx in
+                        Text(caption(at: ctx.date))
+                            .font(.system(size: 12, weight: .medium, design: .rounded).monospacedDigit())
+                            .foregroundStyle(.white.opacity(0.5))
+                    }
+                }
+                Spacer(minLength: 6)
+                RoundButton(symbol: "goforward.60", style: .secondary) { model.snooze(minutes: 1) }
+                    .help(Text("+1 min"))
+                RoundButton(symbol: "xmark", style: .primary) { model.stopAlarm() }
+                    .help(Text("Stop"))
+            }
+            .padding(.leading, 24)   // room for the bell's ripples
+            .padding(.trailing, 16)
+            .padding(.bottom, 4)
+            .frame(height: IslandModel.alarmRow)
+        }
+        .padding(.horizontal, model.topRadius)
+    }
+
+    private func caption(at now: Date) -> String {
+        let minutes = max(1, Int((model.timer.total / 60).rounded()))
+        let late = IslandTimer.format(now.timeIntervalSince(model.ringStarted))
+        return String(localized: "\(minutes) min timer · \(late) ago")
+    }
+}
+
+/// A soft orange glow that breathes around the island while the timer rings.
+struct RingGlow: ViewModifier {
+    let active: Bool
+
+    func body(content: Content) -> some View {
+        if active {
+            content.phaseAnimator([false, true]) { view, bright in
+                view
+                    .shadow(color: .orange.opacity(bright ? 0.65 : 0.2), radius: bright ? 18 : 9, y: 4)
+                    .shadow(color: .orange.opacity(bright ? 0.45 : 0.1), radius: 2)
+            } animation: { _ in .easeInOut(duration: 0.8) }
+        } else {
+            content
+        }
+    }
+}
+
+/// An orange disc with a wiggling bell and rings rippling out of it.
+struct RingingBell: View {
+    var body: some View {
+        ZStack {
+            // Two rings, half a cycle apart, each growing and fading out, forever.
+            TimelineView(.animation(minimumInterval: 1 / 30)) { ctx in
+                let t = ctx.date.timeIntervalSinceReferenceDate / 1.4
+                ZStack {
+                    ForEach(0..<2, id: \.self) { i in
+                        let p = (t + Double(i) * 0.5).truncatingRemainder(dividingBy: 1)
+                        Circle()
+                            .stroke(Color.orange, lineWidth: 2)
+                            .scaleEffect(1 + p * 0.42)
+                            .opacity(0.85 * (1 - p))
+                    }
+                }
+            }
+            Circle()
+                .fill(LinearGradient.timerOrange)
+                .overlay(Circle().strokeBorder(.white.opacity(0.25), lineWidth: 0.5))
+                .shadow(color: .orange.opacity(0.5), radius: 6)
+            Image(systemName: "bell.fill")
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(.white)
+                .symbolEffect(.wiggle, options: .repeating)
+        }
+        .frame(width: 40, height: 40)
+    }
+}
+
+extension LinearGradient {
+    static let timerOrange = LinearGradient(colors: [Color(red: 1, green: 0.66, blue: 0.25), Color(red: 1, green: 0.42, blue: 0.1)],
+                                            startPoint: .top, endPoint: .bottom)
+}
+
+struct RoundButton: View {
+    enum Style { case primary, secondary }
+
+    let symbol: String
+    let style: Style
+    let action: () -> Void
+    @State private var hover = false
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 16, weight: .bold))
+                .foregroundStyle(.white)
+                .frame(width: 40, height: 40)
+                .background {
+                    if style == .primary {
+                        Circle().fill(LinearGradient.timerOrange)
+                    } else {
+                        Circle().fill(.white.opacity(hover ? 0.2 : 0.12))
+                    }
+                }
+                .overlay(Circle().strokeBorder(.white.opacity(style == .primary ? 0.25 : 0.08), lineWidth: 0.5))
+                .scaleEffect(hover ? 1.06 : 1)
+                .animation(.spring(duration: 0.25, bounce: 0.4), value: hover)
+                .contentShape(Circle())
+        }
+        .buttonStyle(PressStyle())
+        .onHover { hover = $0 }
     }
 }
 

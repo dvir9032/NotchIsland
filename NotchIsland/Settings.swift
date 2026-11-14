@@ -21,6 +21,7 @@ struct SettingsView: View {
     @AppStorage("showBluetooth") private var showBluetooth = true
     @AppStorage("showMirrorButton") private var showMirrorButton = true
     @AppStorage("hoverDelay") private var hoverDelay = 0.2
+    @AppStorage("alarmSound") private var alarmSound = AlarmSound.defaultName
 
     var body: some View {
         Form {
@@ -37,6 +38,12 @@ struct SettingsView: View {
                     Text("Slow").tag(0.45)
                 }
                 Toggle("Mirror button", isOn: $showMirrorButton)
+            }
+            Section("Timer") {
+                Picker("Alarm sound", selection: $alarmSound) {
+                    ForEach(AlarmSound.available, id: \.self) { Text($0).tag($0) }
+                }
+                .onChange(of: alarmSound) { _, name in AlarmSound.preview(name) }
             }
             Section {
                 Toggle("Launch at login", isOn: Binding(get: { model.launchesAtLogin }, set: { _ in model.toggleLaunchAtLogin() }))
