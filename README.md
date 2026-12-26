@@ -75,7 +75,7 @@ Yes. Notch Island is free and open source under the MIT license.
 <details>
 <summary><b>Which Macs does it work on?</b></summary>
 
-Any Mac on macOS 15 or later. It shines on MacBooks with a notch (14″/16″ MacBook Pro, 13″/15″ MacBook Air). On Macs without one, like MacBook Neo, it floats as a small pill in the menu bar: music and a timer get a bubble each, it hides in full screen, and you can pick its color and size.
+Any Mac on macOS 15 or later. It shines on MacBooks with a notch (14″/16″ MacBook Pro, 13″/15″ MacBook Air). On Macs without one, like MacBook Neo, it floats as a small pill in the menu bar: music and a timer get a bubble each, it hides in full screen, and you can pick its size.
 </details>
 
 <details>

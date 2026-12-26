@@ -82,7 +82,7 @@ struct IslandView: View {
         let shape = NotchShape(top: model.topRadius, bottom: model.bottomRadius, floating: !model.hasNotch)
         return ZStack(alignment: .top) {
             shape
-                .fill(model.hasNotch ? Color.black : Prefs.islandColor.color)
+                .fill(Color.black)
                 // Idle, the hardware notch is already black; drawing over it only shows our outline.
                 .opacity(model.isOpen || model.activity != nil || model.showsIdlePill ? 1 : 0)
                 .shadow(color: .black.opacity(model.isOpen ? 0.55 : 0), radius: model.isOpen ? 18 : 0, y: model.isOpen ? 10 : 0)
@@ -420,7 +420,7 @@ struct TimerBubble: View {
                 .scaleEffect(model.pillScale)
         }
         .frame(width: model.bubbleWidth, height: model.pillHeight)
-        .background(Prefs.islandColor.color, in: Capsule())
+        .background(Color.black, in: Capsule())
         .contentShape(Capsule())
         .onTapGesture { model.tapped() }
     }

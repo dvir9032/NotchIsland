@@ -72,16 +72,6 @@
         }
       }
     },
-    "Black": {
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "שחור"
-          }
-        }
-      }
-    },
     "Bluetooth devices connecting": {
       "localizations": {
         "he": {
@@ -128,16 +118,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "סגור מראה"
-          }
-        }
-      }
-    },
-    "Color": {
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "צבע"
           }
         }
       }
@@ -202,16 +182,6 @@
         }
       }
     },
-    "Green": {
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ירוק"
-          }
-        }
-      }
-    },
     "Hide in full screen": {
       "localizations": {
         "he": {
@@ -228,16 +198,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "מהירות פתיחה במעבר עכבר"
-          }
-        }
-      }
-    },
-    "Indigo": {
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "אינדיגו"
           }
         }
       }
@@ -418,16 +378,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "הסר מהמדף"
-          }
-        }
-      }
-    },
-    "Rose": {
-      "localizations": {
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ורוד כהה"
           }
         }
       }

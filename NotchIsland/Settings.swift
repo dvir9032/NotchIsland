@@ -27,29 +27,6 @@ enum ThisMac {
     }
 }
 
-/// The floating island's color. All dark, so the white content stays readable.
-enum IslandColor: String, CaseIterable {
-    case black, indigo, rose, green
-
-    var color: Color {
-        switch self {
-        case .black: return .black
-        case .indigo: return Color(red: 0.18, green: 0.16, blue: 0.48)
-        case .rose: return Color(red: 0.40, green: 0.13, blue: 0.23)
-        case .green: return Color(red: 0.09, green: 0.27, blue: 0.16)
-        }
-    }
-
-    var title: LocalizedStringKey {
-        switch self {
-        case .black: return "Black"
-        case .indigo: return "Indigo"
-        case .rose: return "Rose"
-        case .green: return "Green"
-        }
-    }
-}
-
 /// What the floating island shows when nothing is happening.
 enum IdleStyle: String, CaseIterable {
     case handle, hidden, battery
@@ -76,7 +53,6 @@ enum Prefs {
 
     // Only for screens without a notch, where the island floats.
     static var hideInFullScreen: Bool { flag("hideInFullScreen") }
-    static var islandColor: IslandColor { IslandColor(rawValue: UserDefaults.standard.string(forKey: "islandColor") ?? "") ?? .black }
     static var idleStyle: IdleStyle { IdleStyle(rawValue: UserDefaults.standard.string(forKey: "idleStyle") ?? "") ?? .handle }
     static var islandScale: CGFloat {
         let s = UserDefaults.standard.object(forKey: "islandScale") as? Double ?? 1
@@ -94,7 +70,6 @@ struct SettingsView: View {
     @AppStorage("hoverDelay") private var hoverDelay = 0.2
     @AppStorage("alarmSound") private var alarmSound = AlarmSound.defaultName
     @AppStorage("hideInFullScreen") private var hideInFullScreen = true
-    @AppStorage("islandColor") private var islandColor = IslandColor.black
     @AppStorage("idleStyle") private var idleStyle = IdleStyle.handle
     @AppStorage("islandScale") private var islandScale = 1.0
 
@@ -118,9 +93,6 @@ struct SettingsView: View {
             }
             if !model.hasNotch {
                 Section("Look") {
-                    Picker("Color", selection: $islandColor) {
-                        ForEach(IslandColor.allCases, id: \.self) { Text($0.title).tag($0) }
-                    }
                     Picker("When idle", selection: $idleStyle) {
                         ForEach(IdleStyle.allCases, id: \.self) { Text($0.title).tag($0) }
                     }
