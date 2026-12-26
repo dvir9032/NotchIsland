@@ -2,9 +2,11 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// The notch outline: flared top corners that melt into the screen edge, rounded bottom corners.
+/// Floating, a plain rounded rectangle with `bottom` as its radius.
 struct NotchShape: Shape {
     var top: CGFloat
     var bottom: CGFloat
+    var floating = false
 
     var animatableData: AnimatablePair<CGFloat, CGFloat> {
         get { AnimatablePair(top, bottom) }
@@ -12,8 +14,9 @@ struct NotchShape: Shape {
     }
 
     func path(in r: CGRect) -> Path {
-        var p = Path()
         let b = min(bottom, r.height / 2)
+        if floating { return Path(roundedRect: r, cornerRadius: b, style: .continuous) }
+        var p = Path()
         p.move(to: CGPoint(x: r.minX, y: r.minY))
         p.addQuadCurve(to: CGPoint(x: r.minX + top, y: r.minY + top), control: CGPoint(x: r.minX + top, y: r.minY))
         p.addLine(to: CGPoint(x: r.minX + top, y: r.maxY - b))
@@ -36,15 +39,52 @@ struct IslandView: View {
     /// The open content stays mounted while the island closes, so the shrinking shape clips it
     /// (a removed view isn't clipped) and there's never an empty black box. Dropped once closed.
     @State private var showsExpanded = false
+    @Environment(\.layoutDirection) private var layoutDirection
 
     var body: some View {
-        let size = model.size
-        let shape = NotchShape(top: model.topRadius, bottom: model.bottomRadius)
-        ZStack(alignment: .top) {
+        // The timer bubble is always on the right, in Hebrew too; the content keeps its own direction.
+        HStack(alignment: .top, spacing: IslandModel.bubbleGap) {
+            island.environment(\.layoutDirection, layoutDirection)
+            if model.showsTimerBubble, !model.isOpen {
+                TimerBubble(model: model)
+                    .transition(.scale(scale: 0.5, anchor: .leading).combined(with: .opacity))
+            }
+        }
+        .environment(\.layoutDirection, .leftToRight)
+        .padding(.top, model.topGap)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        // The whole canvas takes drops, so near-misses around the island still land on the shelf.
+        // The panel only accepts the mouse inside the controller's hover zone anyway.
+        .contentShape(Rectangle())
+        .onDrop(of: [.fileURL, .url], isTargeted: $model.dropTargeted) { model.shelf.handleDrop($0) }
+        // Opening overshoots a touch, like iPhone's island; closing settles without a bounce.
+        .animation(model.isOpen ? Self.openSpring : Self.closeSpring, value: model.isOpen)
+        .onAppear { showsExpanded = model.isOpen }
+        .onChange(of: model.isOpen) { _, open in
+            if open {
+                showsExpanded = true
+            } else {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.34) {
+                    if !model.isOpen { showsExpanded = false }
+                }
+            }
+        }
+        .animation(.spring(duration: 0.45, bounce: 0.22), value: model.activity)
+        .animation(.spring(duration: 0.45, bounce: 0.22), value: model.showsTimerBubble)
+        .animation(.spring(duration: 0.5, bounce: 0.3), value: model.ringing)
+        .opacity(model.isConcealed ? 0 : 1)
+        .animation(.easeOut(duration: 0.2), value: model.isConcealed)
+        .preferredColorScheme(.dark)
+    }
+
+    private var island: some View {
+        let size = model.mainSize
+        let shape = NotchShape(top: model.topRadius, bottom: model.bottomRadius, floating: !model.hasNotch)
+        return ZStack(alignment: .top) {
             shape
-                .fill(Color.black)
+                .fill(model.hasNotch ? Color.black : Prefs.islandColor.color)
                 // Idle, the hardware notch is already black; drawing over it only shows our outline.
-                .opacity(model.isOpen || model.activity != nil ? 1 : 0)
+                .opacity(model.isOpen || model.activity != nil || model.showsIdlePill ? 1 : 0)
                 .shadow(color: .black.opacity(model.isOpen ? 0.55 : 0), radius: model.isOpen ? 18 : 0, y: model.isOpen ? 10 : 0)
                 .modifier(RingGlow(active: model.ringing))
             Group {
@@ -69,6 +109,11 @@ struct IslandView: View {
                         .transition(.asymmetric(
                             insertion: .wings.animation(.spring(duration: 0.4, bounce: 0.2).delay(0.05)),
                             removal: .wings.animation(.easeIn(duration: 0.14))))
+                } else if model.showsIdleBattery {
+                    BatteryBadge(battery: model.battery)
+                        .fixedSize()
+                        .scaleEffect(model.pillScale)
+                        .frame(maxHeight: .infinity)
                 }
             }
             .frame(width: size.width, height: size.height, alignment: .top)
@@ -76,33 +121,13 @@ struct IslandView: View {
         }
         .frame(width: size.width, height: size.height)
         .contentShape(shape)
-        .onTapGesture { if !model.isOpen, !model.ringing { model.isOpen = true } }
+        .onTapGesture { model.tapped() }
         .contextMenu {
             Button("Settings…") { model.openSettings() }
             Toggle("Launch at login", isOn: Binding(get: { model.launchesAtLogin }, set: { _ in model.toggleLaunchAtLogin() }))
             Divider()
             Button("Quit Notch Island") { NSApp.terminate(nil) }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        // The whole canvas takes drops, so near-misses around the island still land on the shelf.
-        // The panel only accepts the mouse inside the controller's hover zone anyway.
-        .contentShape(Rectangle())
-        .onDrop(of: [.fileURL, .url], isTargeted: $model.dropTargeted) { model.shelf.handleDrop($0) }
-        // Opening overshoots a touch, like iPhone's island; closing settles without a bounce.
-        .animation(model.isOpen ? Self.openSpring : Self.closeSpring, value: model.isOpen)
-        .onAppear { showsExpanded = model.isOpen }
-        .onChange(of: model.isOpen) { _, open in
-            if open {
-                showsExpanded = true
-            } else {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.34) {
-                    if !model.isOpen { showsExpanded = false }
-                }
-            }
-        }
-        .animation(.spring(duration: 0.45, bounce: 0.22), value: model.activity)
-        .animation(.spring(duration: 0.5, bounce: 0.3), value: model.ringing)
-        .preferredColorScheme(.dark)
     }
 }
 
@@ -293,8 +318,25 @@ struct CompactView: View {
     let activity: IslandModel.Activity
 
     var body: some View {
+        if model.hasNotch { besideNotch } else { pill }
+    }
+
+    /// No notch to leave room for: icon and value sit together in the middle.
+    private var pill: some View {
+        HStack(spacing: 6) {
+            leading
+            trailing
+        }
+        .lineLimit(1)
+        .fixedSize()
+        .scaleEffect(model.pillScale)
+        .frame(width: model.mainSize.width, height: model.pillHeight)
+        .environment(\.layoutDirection, .leftToRight)
+    }
+
+    private var besideNotch: some View {
         let side = model.sideWidth(for: activity)
-        HStack(spacing: 0) {
+        return HStack(spacing: 0) {
             leading.frame(width: side, alignment: .leading).padding(.leading, 10)
             Color.clear.frame(width: model.notch.width - 20)
             trailing.frame(width: side, alignment: .trailing).padding(.trailing, 10)
@@ -307,7 +349,7 @@ struct CompactView: View {
     @ViewBuilder private var leading: some View {
         switch activity {
         case .music:
-            ArtworkView(media: model.media, size: model.notch.height - 10, radius: 5)
+            ArtworkView(media: model.media, size: model.hasNotch ? model.notch.height - 10 : 14, radius: model.hasNotch ? 5 : 4)
         case .timer:
             Image(systemName: "timer").foregroundStyle(.orange).font(.system(size: 14, weight: .semibold))
         case .timerDone:
@@ -362,6 +404,25 @@ struct CompactView: View {
                 .help(e.name)
             }
         }
+    }
+}
+
+/// The countdown next to the music, on screens without a notch.
+struct TimerBubble: View {
+    @ObservedObject var model: IslandModel
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { ctx in
+            Text(IslandTimer.format(model.timer.remaining(at: ctx.date)))
+                .font(.system(size: 13, weight: .semibold).monospacedDigit())
+                .foregroundStyle(.orange)
+                .fixedSize()
+                .scaleEffect(model.pillScale)
+        }
+        .frame(width: model.bubbleWidth, height: model.pillHeight)
+        .background(Prefs.islandColor.color, in: Capsule())
+        .contentShape(Capsule())
+        .onTapGesture { model.tapped() }
     }
 }
 
@@ -464,7 +525,7 @@ struct ExpandedView: View {
     var body: some View {
         VStack(spacing: 0) {
             HeaderRow(model: model)
-                .frame(height: model.notch.height)
+                .frame(height: model.headerHeight)
             if model.draggingFiles {
                 HStack(spacing: 12) {
                     DropZone(targeted: model.dropTargeted, count: model.shelf.items.count)

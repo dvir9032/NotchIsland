@@ -79,6 +79,7 @@ final class IslandController {
     /// The drag pasteboard's changeCount while no button is held; a drag bumps it.
     private var dragBaseline = NSPasteboard(name: .drag).changeCount
     private var pressWatch: Timer?
+    private var fullScreenWatch: Timer?
     private var swipe = CGVector.zero
     private var swipeFired = false
     /// After a swipe-up closes the island, don't reopen it until the pointer leaves.
@@ -88,7 +89,8 @@ final class IslandController {
 
     init() {
         screen = Self.pickScreen()
-        model = IslandModel(notch: Self.notchSize(of: screen))
+        model = IslandModel(notch: Self.notchSize(of: screen), hasNotch: Self.hasNotch(screen))
+        model.debugInset = Self.debugInset(of: screen)
         panel = IslandPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.isOpaque = false
         panel.backgroundColor = .clear
@@ -155,20 +157,45 @@ final class IslandController {
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
             self?.screenChanged()
         }
+        // Full screen usually means a new space; the slow check catches apps that just cover the screen.
+        for name in [NSWorkspace.activeSpaceDidChangeNotification, NSWorkspace.didActivateApplicationNotification] {
+            NSWorkspace.shared.notificationCenter.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                self?.updateFullScreen()
+            }
+        }
+        fullScreenWatch = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in self?.updateFullScreen() }
+        fullScreenWatch?.tolerance = 0.5
+        updateFullScreen()
     }
 
     // MARK: Screen
 
     private static func pickScreen() -> NSScreen {
-        NSScreen.screens.first { $0.safeAreaInsets.top > 0 } ?? NSScreen.main ?? NSScreen.screens[0]
+        NSScreen.screens.first { $0.safeAreaInsets.top > 0 }
+            // A laptop without a notch: stay on its own display, not on the external one.
+            ?? NSScreen.screens.first { displayID(of: $0).map { CGDisplayIsBuiltin($0) != 0 } ?? false }
+            ?? NSScreen.main ?? NSScreen.screens[0]
+    }
+
+    private static func displayID(of s: NSScreen) -> CGDirectDisplayID? {
+        (s.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value
+    }
+
+    /// `-debugNoNotch YES`: show the floating island, below the notch, on a Mac that has one.
+    private static var debugNoNotch: Bool { UserDefaults.standard.bool(forKey: "debugNoNotch") }
+
+    private static func debugInset(of s: NSScreen) -> CGFloat { debugNoNotch ? s.safeAreaInsets.top : 0 }
+
+    private static func hasNotch(_ s: NSScreen) -> Bool {
+        !debugNoNotch && s.safeAreaInsets.top > 0 && s.auxiliaryTopLeftArea != nil && s.auxiliaryTopRightArea != nil
     }
 
     private static func notchSize(of s: NSScreen) -> CGSize {
-        if s.safeAreaInsets.top > 0, let l = s.auxiliaryTopLeftArea, let r = s.auxiliaryTopRightArea {
+        if hasNotch(s), let l = s.auxiliaryTopLeftArea, let r = s.auxiliaryTopRightArea {
             return CGSize(width: s.frame.width - l.width - r.width, height: s.safeAreaInsets.top)
         }
-        // No notch: a pill the height of the menu bar.
-        return CGSize(width: 190, height: max(24, s.frame.maxY - s.visibleFrame.maxY))
+        // No notch: the island floats, centered in the menu bar.
+        return CGSize(width: 0, height: max(24, s.frame.maxY - s.visibleFrame.maxY))
     }
 
     private func place() {
@@ -180,7 +207,39 @@ final class IslandController {
     private func screenChanged() {
         screen = Self.pickScreen()
         model.notch = Self.notchSize(of: screen)
+        model.hasNotch = Self.hasNotch(screen)
+        model.debugInset = Self.debugInset(of: screen)
         place()
+        updateFullScreen()
+    }
+
+    // MARK: Full screen
+
+    /// Beside a notch the island never covers full-screen content; floating, it would.
+    private func updateFullScreen() {
+        let covered = !model.hasNotch && Prefs.hideInFullScreen && frontAppCoversScreen()
+        guard covered != model.fullScreen else { return }
+        model.fullScreen = covered
+        if model.isConcealed { model.isOpen = false }
+        track()
+    }
+
+    /// Whether the front app has a window over the whole screen, menu bar included.
+    /// Window bounds are readable without the Screen Recording permission.
+    private func frontAppCoversScreen() -> Bool {
+        guard let app = NSWorkspace.shared.frontmostApplication,
+              app.processIdentifier != ProcessInfo.processInfo.processIdentifier,
+              let id = Self.displayID(of: screen),
+              let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]]
+        else { return false }
+        let display = CGDisplayBounds(id)
+        return windows.contains { w in
+            guard (w[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value == app.processIdentifier,
+                  let layer = (w[kCGWindowLayer as String] as? NSNumber)?.intValue, layer >= 0,
+                  let dict = w[kCGWindowBounds as String] as? NSDictionary,
+                  let bounds = CGRect(dictionaryRepresentation: dict as CFDictionary) else { return false }
+            return bounds.insetBy(dx: -1, dy: -1).contains(display)
+        }
     }
 
     // MARK: Hover
@@ -188,7 +247,7 @@ final class IslandController {
     private func islandRect() -> NSRect {
         let s = model.size
         let f = screen.frame
-        return NSRect(x: f.midX - s.width / 2, y: f.maxY - s.height, width: s.width, height: s.height)
+        return NSRect(x: f.midX - s.width / 2, y: f.maxY - model.topGap - s.height, width: s.width, height: s.height)
     }
 
     // MARK: Trackpad gestures
@@ -312,6 +371,13 @@ final class IslandController {
         } else if model.ringing {
             // The ringing island's buttons sit below the notch; they must take clicks.
             r = r.insetBy(dx: -6, dy: 0)
+        } else if !model.hasNotch {
+            if model.activity == nil, !model.showsIdlePill {
+                // Nothing to aim at: a sliver at the very top edge, so the menu bar stays usable.
+                r = NSRect(x: screen.frame.midX - 60, y: screen.frame.maxY - model.debugInset - 3, width: 120, height: 3)
+            } else {
+                r = r.insetBy(dx: -4, dy: -2)
+            }
         } else {
             // Closed, only the notch itself opens the island: a live activity beside it sits over
             // menu-bar items, and those must stay reachable.
@@ -319,12 +385,20 @@ final class IslandController {
             r = NSRect(x: screen.frame.midX - w / 2, y: screen.frame.maxY - model.notch.height,
                        width: w, height: model.notch.height).insetBy(dx: -4, dy: 0)
         }
-        r.size.height += 4
+        // Up past the screen's edge, so a pointer pushed against it counts.
+        r.size.height += 4 + model.topGap
         return r
     }
 
     private func track() {
         guard !pinnedOpen else { return }
+        guard !model.isConcealed else {
+            openWork?.cancel()
+            openWork = nil
+            panel.ignoresMouseEvents = true
+            stopPolling()
+            return
+        }
         let p = NSEvent.mouseLocation
         let inside = hoverZone().contains(p)
         panel.ignoresMouseEvents = !inside
@@ -367,6 +441,7 @@ final class IslandController {
     private func open() {
         guard isPointerNearIsland() else { return }
         guard !model.ringing else { return }  // the ringing island has its own buttons
+        guard !model.isConcealed else { return track() }
         model.isOpen = true
     }
 

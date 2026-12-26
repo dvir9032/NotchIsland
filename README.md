@@ -75,7 +75,7 @@ Yes. Notch Island is free and open source under the MIT license.
 <details>
 <summary><b>Which Macs does it work on?</b></summary>
 
-Any Mac on macOS 15 or later. It shines on MacBooks with a notch (14″/16″ MacBook Pro, 13″/15″ MacBook Air). On other Macs it appears as a small pill under the menu bar.
+Any Mac on macOS 15 or later. It shines on MacBooks with a notch (14″/16″ MacBook Pro, 13″/15″ MacBook Air). On Macs without one, like MacBook Neo, it floats as a small pill in the menu bar: music and a timer get a bubble each, it hides in full screen, and you can pick its color and size.
 </details>
 
 <details>
@@ -126,6 +126,8 @@ xcodegen generate
 xcodebuild -project NotchIsland.xcodeproj -scheme NotchIsland -configuration Release -derivedDataPath build build
 cp -R build/Build/Products/Release/NotchIsland.app /Applications/
 ```
+
+To try the island for Macs without a notch on a MacBook that has one, quit it and run `open -n /Applications/NotchIsland.app --args -debugNoNotch YES`.
 
 `scripts/release.sh` builds the signed, notarized zip for a release.
 </details>

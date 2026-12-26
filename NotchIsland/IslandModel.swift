@@ -25,7 +25,14 @@ final class IslandModel: ObservableObject {
     /// The timer ran out and the alarm is sounding until the user stops it.
     @Published private(set) var ringing = false
     @Published private(set) var ringStarted = Date()
+    /// The hardware notch. On a screen without one: zero width, and the menu bar's height.
     @Published var notch: CGSize
+    /// Without a notch (MacBook Neo, iMac, external displays) the island is a floating pill.
+    @Published var hasNotch: Bool
+    /// A full-screen app covers the island's screen. Only tracked without a notch.
+    @Published var fullScreen = false
+    /// Extra distance from the top edge, for trying the floating island on a Mac with a notch.
+    var debugInset: CGFloat = 0
 
     let media = MediaController()
     let battery = BatteryMonitor()
@@ -41,8 +48,9 @@ final class IslandModel: ObservableObject {
     private var ringTimeout: DispatchWorkItem?
     private var lastLowWarning = 101
 
-    init(notch: CGSize) {
+    init(notch: CGSize, hasNotch: Bool) {
         self.notch = notch
+        self.hasNotch = hasNotch
         for child in [media.objectWillChange, battery.objectWillChange, timer.objectWillChange, shelf.objectWillChange] {
             child.receive(on: DispatchQueue.main).sink { [weak self] in self?.objectWillChange.send() }.store(in: &bag)
         }
@@ -69,25 +77,77 @@ final class IslandModel: ObservableObject {
         bluetooth.start()
     }
 
-    /// What the closed island shows beside the notch, most urgent first.
+    /// What the closed island shows, most urgent first.
     var activity: Activity? {
         if ringing { return .timerDone }
         if let flash { return flash }
+        if showsTimerBubble { return .music }  // the timer has its own bubble
         if timer.isRunning, Prefs.showTimer { return .timer }
         if media.isPlaying, Prefs.showMusic { return .music }
         return nil
     }
 
+    /// Floating, a running timer sits in a second bubble next to the music.
+    var showsTimerBubble: Bool {
+        !hasNotch && !ringing && flash == nil && timer.isRunning && Prefs.showTimer && media.isPlaying && Prefs.showMusic
+    }
+
+    /// Floating and idle, a small pill marks where the island is, unless the user hid it.
+    var showsIdlePill: Bool { !hasNotch && Prefs.idleStyle != .hidden }
+    var showsIdleBattery: Bool { !hasNotch && Prefs.idleStyle == .battery && battery.hasBattery }
+
+    /// Out of the way of a full-screen app; only the timer's alarm still comes through.
+    var isConcealed: Bool { !hasNotch && fullScreen && Prefs.hideInFullScreen && !ringing }
+
+    func tapped() {
+        guard !isOpen, !ringing else { return }  // the ringing island has its own buttons
+        isOpen = true
+    }
+
     // MARK: Geometry
 
-    var topRadius: CGFloat { isOpen || ringing ? 14 : 6 }
-    var bottomRadius: CGFloat { isOpen || ringing ? 28 : 10 }
+    var topRadius: CGFloat { isOpen || ringing ? 14 : hasNotch ? 6 : 0 }
+    var bottomRadius: CGFloat { isOpen || ringing ? 28 : hasNotch ? 10 : pillHeight / 2 }
+    /// The open island's top row: beside the notch, or a row of its own.
+    var headerHeight: CGFloat { hasNotch ? notch.height : 32 }
+
+    // The floating pill, before and after the user's size setting.
+    var pillScale: CGFloat { hasNotch ? 1 : Prefs.islandScale }
+    var pillHeight: CGFloat { 20 * pillScale }
+    static let bubbleGap: CGFloat = 4
+
+    /// Distance from the screen's top edge: the closed pill is centered in the menu bar.
+    var topGap: CGFloat {
+        guard !hasNotch else { return 0 }
+        return debugInset + (isOpen || ringing ? 5 : max(2, (notch.height - pillHeight) / 2))
+    }
+
+    /// By the timer's full length, so the pill doesn't change width while it counts down.
+    private var timerTextWidth: CGFloat { timer.total >= 3600 ? 54 : timer.total >= 600 ? 40 : 31 }
+    var bubbleWidth: CGFloat { (timerTextWidth + 17) * pillScale }
+
+    private var pillWidth: CGFloat {
+        func percent(_ level: Int) -> CGFloat { level >= 100 ? 86 : 78 }
+        switch activity {
+        case .music: return 60
+        case .timer: return timerTextWidth + 45
+        case .timerDone: return 104
+        case .charging, .lowBattery: return percent(battery.level)
+        case .bluetooth:
+            guard let e = btEvent, e.connected else { return 128 }
+            return e.battery.map(percent) ?? 112
+        case nil: return showsIdleBattery ? percent(battery.level) + 6 : 44
+        }
+    }
+
     static let openBody = CGSize(width: 640, height: 146)
     static let mirrorBody = CGSize(width: 340, height: 196)
     /// The ringing island: the notch row plus a row for the message and buttons.
     /// Content flanks the notch (like iPhone's island), so it can sit at mid-height.
     static let alarmSide: CGFloat = 196
     static let alarmExtra: CGFloat = 30
+    /// Stands in for the notch's height when the ringing island floats.
+    static let floatingAlarmRow: CGFloat = 26
 
     func sideWidth(for a: Activity) -> CGFloat {
         switch a {
@@ -98,15 +158,23 @@ final class IslandModel: ObservableObject {
         }
     }
 
-    /// Full island size, including the flared top corners.
+    /// The island with its timer bubble, if there is one.
     var size: CGSize {
+        var s = mainSize
+        if showsTimerBubble, !isOpen { s.width += Self.bubbleGap + bubbleWidth }
+        return s
+    }
+
+    /// Full island size, including the flared top corners.
+    var mainSize: CGSize {
         if isOpen {
             let body = showMirror && !draggingFiles ? Self.mirrorBody : Self.openBody
-            return CGSize(width: body.width + topRadius * 2, height: notch.height + body.height)
+            return CGSize(width: body.width + topRadius * 2, height: headerHeight + body.height)
         }
         if ringing {
-            return CGSize(width: notch.width + Self.alarmSide * 2 + topRadius * 2, height: notch.height + Self.alarmExtra)
+            return CGSize(width: notch.width + Self.alarmSide * 2 + topRadius * 2, height: (hasNotch ? notch.height : Self.floatingAlarmRow) + Self.alarmExtra)
         }
+        if !hasNotch { return CGSize(width: pillWidth * pillScale, height: pillHeight) }
         let side = activity.map(sideWidth(for:)) ?? 0
         return CGSize(width: notch.width + side * 2 + topRadius * 2, height: notch.height)
     }

@@ -52,6 +52,36 @@
         }
       }
     },
+    "Around the notch": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סביב הנוצ'"
+          }
+        }
+      }
+    },
+    "Battery level": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אחוז סוללה"
+          }
+        }
+      }
+    },
+    "Black": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שחור"
+          }
+        }
+      }
+    },
     "Bluetooth devices connecting": {
       "localizations": {
         "he": {
@@ -72,6 +102,16 @@
         }
       }
     },
+    "Chosen automatically for the screen the island is on.": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נבחר אוטומטית לפי המסך שבו האי נמצא."
+          }
+        }
+      }
+    },
     "Clear": {
       "localizations": {
         "he": {
@@ -88,6 +128,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "סגור מראה"
+          }
+        }
+      }
+    },
+    "Color": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "צבע"
           }
         }
       }
@@ -142,6 +192,36 @@
         }
       }
     },
+    "Floating pill": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "גלולה צפה"
+          }
+        }
+      }
+    },
+    "Green": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ירוק"
+          }
+        }
+      }
+    },
+    "Hide in full screen": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הסתרה במסך מלא"
+          }
+        }
+      }
+    },
     "Hover speed": {
       "localizations": {
         "he": {
@@ -152,12 +232,42 @@
         }
       }
     },
+    "Indigo": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אינדיגו"
+          }
+        }
+      }
+    },
+    "Island design": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עיצוב האי"
+          }
+        }
+      }
+    },
     "Launch at login": {
       "localizations": {
         "he": {
           "stringUnit": {
             "state": "translated",
             "value": "הפעלה עם ההתחברות"
+          }
+        }
+      }
+    },
+    "Look": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מראה האי"
           }
         }
       }
@@ -232,6 +342,16 @@
         }
       }
     },
+    "Nothing": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כלום"
+          }
+        }
+      }
+    },
     "Nothing playing": {
       "localizations": {
         "he": {
@@ -302,6 +422,16 @@
         }
       }
     },
+    "Rose": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ורוד כהה"
+          }
+        }
+      }
+    },
     "Running timer": {
       "localizations": {
         "he": {
@@ -362,6 +492,26 @@
         }
       }
     },
+    "Show in the island": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מה מופיע באי"
+          }
+        }
+      }
+    },
+    "Size": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "גודל"
+          }
+        }
+      }
+    },
     "Slow": {
       "localizations": {
         "he": {
@@ -372,12 +522,32 @@
         }
       }
     },
+    "Small handle": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ידית קטנה"
+          }
+        }
+      }
+    },
     "Stop": {
       "localizations": {
         "he": {
           "stringUnit": {
             "state": "translated",
             "value": "עצור"
+          }
+        }
+      }
+    },
+    "This Mac": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המק הזה"
           }
         }
       }
@@ -398,6 +568,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "טיימר"
+          }
+        }
+      }
+    },
+    "When idle": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "במנוחה"
           }
         }
       }
