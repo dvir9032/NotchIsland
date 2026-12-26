@@ -58,7 +58,7 @@ Hover over it and it blooms open. When something's happening, like a song playin
 
 ## Install in 30 seconds
 
-1. **[Download NotchIsland-1.0.zip](https://github.com/dvir9032/NotchIsland/releases/latest)**
+1. **[Download NotchIsland-1.1.zip](https://github.com/dvir9032/NotchIsland/releases/latest)**
 2. Unzip it and drag **Notch Island** to **Applications**.
 3. Open it and hover over your notch. ✨
 
